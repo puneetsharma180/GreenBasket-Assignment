@@ -1,4 +1,4 @@
-name: GreenBasket CI/CD
+name: GreenBasket CI/CD Practice
 
 on:
   push:
@@ -6,16 +6,56 @@ on:
       - main
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '18'
 
-      - name: Run Test
-        run: node tests/shopping.test.js
+      - name: Run Tests
+        run: npm test
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Create Build
+        run: |
+          mkdir -p dist
+          cp index.html style.css script.js dist/
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: greenbasket-build
+          path: dist/
+
+  deploy-simulation:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: greenbasket-build
+          path: deployment/
+
+      - name: Verify Deployment Package
+        run: |
+          echo "Starting deployment simulation"
+          ls -la deployment/
+          test -f deployment/index.html
+          test -f deployment/style.css
+          test -f deployment/script.js
+          echo "Deployment simulation successful"
